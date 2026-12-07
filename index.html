@@ -22,15 +22,13 @@ body.gz{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidde
 .gz-bar{flex:none}
 .gz-bar .gz-title{margin:0;white-space:nowrap}
 .gz-bar.gz-status{padding-bottom:env(safe-area-inset-bottom);height:calc(var(--bar-height) + env(safe-area-inset-bottom))}
-.gz-panes{flex:1 1 auto;min-height:0;display:grid;grid-auto-flow:column;grid-template-columns:clamp(280px,22vw,360px) minmax(0,1fr) clamp(290px,23vw,370px);padding:0 var(--space-3)}
+.gz-panes{flex:1 1 auto;min-height:0;display:grid;grid-auto-flow:column;grid-template-columns:minmax(0,1fr);padding:0 var(--space-3)}
+#pgStats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:899px){#pgStats{grid-template-columns:minmax(0,1fr);grid-auto-flow:row;overflow:auto}#pgStats .gz-pane + .gz-pane{border-left:var(--border-hairline) solid var(--line);border-top:0}}
+.gz-bar .gz-tabs{padding:0;height:var(--bar-height)}
+#tStats{flex:none}
 .gz-pane{min-height:0;--label-width:8.5em}
 .gz-pane__body{overscroll-behavior:contain}
-@media (max-width:999px){
-  .gz-panes{grid-template-columns:minmax(0,1fr)}
-  .gz-pane{display:none}
-  .gz-pane.is-on{display:flex}
-}
-@media (min-width:1000px){.gz-mode{display:none}}
 :root{--lead:calc(var(--fs) * 1.3);--tx-size:28px;--tx-line:46px}
 @media (min-width:1800px){:root{--tx-size:32px;--tx-line:52px}}
 
@@ -70,14 +68,15 @@ body.gz{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidde
 #paneTest .gz-pane__body{display:flex;flex-direction:column}
 .stage{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:var(--space-4) clamp(var(--space-3),4vw,64px);min-height:0;cursor:text}
 .stage:focus-within .blur{display:none}
+.live,.view{width:100%;max-width:64ch;margin-left:auto;margin-right:auto}
 .live{font-family:var(--font-mono);font-size:var(--tx-size);line-height:var(--tx-line);height:var(--tx-line);font-variant-numeric:tabular-nums}
 .view{position:relative;height:calc(var(--tx-line) * 3);overflow:hidden;font-family:var(--font-mono);font-size:var(--tx-size);line-height:var(--tx-line)}
 .words{position:relative;transition:transform 90ms ease-out;overflow-wrap:normal;font-synthesis:none}
 .w{white-space:nowrap}
 .w.err{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
-.l.u{font-style:italic}
+.l.u{color:transparent;background:repeating-linear-gradient(to bottom,var(--ink) 0 1px,transparent 1px 2px);-webkit-background-clip:text;background-clip:text}
 .l.x,.l.e{background:var(--surface-inverse);color:var(--ink-inverse)}
-.l.e{font-style:italic}
+.l.e{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
 .caret{position:absolute;left:0;top:0;width:2px;height:calc(var(--tx-size) * 1.05);background:var(--ink);pointer-events:none;transition:left 60ms linear,top 60ms linear}
 .caret.idle{animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
@@ -104,7 +103,8 @@ body.gz{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidde
 svg .ln{fill:none;stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke}
 svg .ln.dash{stroke-dasharray:3 3}
 svg .grid{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:1 3}
-svg .mk{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke}
+.chart .pts{position:absolute;inset:var(--space-2) var(--pad);pointer-events:none}
+.chart .pts i{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:var(--radius-dot);background:var(--ink)}
 .legend{display:flex;gap:var(--space-4);padding:0 var(--pad);height:calc(var(--row) + 1px);border-bottom:var(--border-hairline) solid var(--line);font-style:italic;white-space:nowrap}
 .res .gz-btnrow{margin-top:auto;border-top:var(--border-hairline) solid var(--line)}
 .resText{font-family:var(--font-mono);padding:calc((var(--row) - var(--lead)) / 2) var(--pad);line-height:var(--lead);border-bottom:var(--border-hairline) solid var(--line)}
@@ -127,12 +127,31 @@ svg .mk{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke}
 
 <header class="gz-bar">
   <h1 class="gz-title">TYP-1</h1>
-  <button class="gz-mode" id="mode" aria-label="Cambia vista">Test</button>
+  <nav class="gz-tabs" role="tablist"><button class="gz-tab" role="tab" id="tabTest" aria-selected="true">Test</button><button class="gz-tab" role="tab" id="tabStats" aria-selected="false">Statistiche e impostazioni</button></nav>
   <span class="gz-notice" id="notice" aria-live="polite"></span>
   <button class="gz-theme" id="theme" aria-label="Cambia tema"><span class="gz-dot"></span></button>
 </header>
 
-<main class="gz-panes">
+<main class="gz-panes" id="pgTest">
+  <section class="gz-pane" id="paneTest" aria-label="Test">
+    <div class="gz-pane__head"><span id="tHead">Test</span><span class="gz-italic" id="tInfo"></span></div>
+    <div class="gz-pane__body">
+      <div class="stage" id="stage">
+        <div class="live" id="live"></div>
+        <div class="view" id="view">
+          <div class="words" id="words"></div>
+          <div class="blur" id="blur">Clicca qui o premi un tasto per scrivere</div>
+        </div>
+        <input id="hidden" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Scrivi qui">
+      </div>
+      <div class="res" id="res" hidden></div>
+      <div class="keys"><span><kbd>Tab</kbd> nuovo test</span><span><kbd>Esc</kbd> ripeti lo stesso</span></div>
+    </div>
+  </section>
+
+</main>
+
+<main class="gz-panes" id="pgStats" hidden>
 
   <section class="gz-pane" id="paneHist" aria-label="Storico">
     <div class="gz-pane__head"><span>Storico</span><span class="gz-italic" id="hCount"></span></div>
@@ -152,22 +171,6 @@ svg .mk{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke}
         <button class="gz-cellbtn" id="bClear">Svuota</button>
       </div>
       <p class="note">Lo ZIP contiene storico, testi e impostazioni. Caricandolo si unisce a quello che c'è, senza doppioni.</p>
-    </div>
-  </section>
-
-  <section class="gz-pane is-on" id="paneTest" aria-label="Test">
-    <div class="gz-pane__head"><span id="tHead">Test</span><span class="gz-italic" id="tInfo"></span></div>
-    <div class="gz-pane__body">
-      <div class="stage" id="stage">
-        <div class="live" id="live"></div>
-        <div class="view" id="view">
-          <div class="words" id="words"></div>
-          <div class="blur" id="blur">Clicca qui o premi un tasto per scrivere</div>
-        </div>
-        <input id="hidden" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Scrivi qui">
-      </div>
-      <div class="res" id="res" hidden></div>
-      <div class="keys"><span><kbd>Tab</kbd> nuovo test</span><span><kbd>Esc</kbd> ripeti lo stesso</span></div>
     </div>
   </section>
 
@@ -199,16 +202,15 @@ svg .mk{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke}
 </main>
 
 <footer class="gz-bar gz-status">
-  <span><i class="gz-dot gz-dot--off" id="sdot"></i><span id="sState">Pronto</span></span>
   <span id="sInfo" class="gz-italic"></span>
   <span class="gz-bar__fill"></span>
-  <span class="gz-italic">v1</span>
+  <span class="gz-italic">v2</span>
 </footer>
 
 <script>
 {
 'use strict';
-const VERSION='v1';
+const VERSION='v2';
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -377,7 +379,7 @@ function info(){
   $('#tInfo').textContent=[T.srcLabel,m].filter(Boolean).join(' · ');
   if(S.src==='custom')posNote();
 }
-function setState(s,on){$('#sState').textContent=s;$('#sdot').classList.toggle('gz-dot--off',!on)}
+function setState(){}
 function showRun(){$('#stage').hidden=false;$('#res').hidden=true;$('#tHead').textContent='Test';setState('Pronto',false)}
 
 /* ---------- Timer ---------- */
@@ -480,8 +482,8 @@ function lineChart(series,{key='wpm',second='raw',errs=true}={}){
   const X=v=>(v-minX)/(maxX-minX||1)*100,Y=v=>100-(v/top*100);
   const path=k=>series.map((s,i)=>(i?'L':'M')+X(s.t).toFixed(2)+' '+Y(Math.min(s[k]||0,top)).toFixed(2)).join(' ');
   let g='';for(let i=1;i<4;i++)g+=`<line class="grid" x1="0" x2="100" y1="${i*25}" y2="${i*25}"/>`;
-  let mk='';if(errs)series.forEach(s=>{if(s.err){const x=X(s.t),y=Y(Math.min(s[key]||0,top));mk+=`<line class="mk" x1="${x-1}" x2="${x+1}" y1="${y-3}" y2="${y+3}"/><line class="mk" x1="${x-1}" x2="${x+1}" y1="${y+3}" y2="${y-3}"/>`}});
-  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${g}${second?`<path class="ln dash" d="${path(second)}"/>`:''}<path class="ln" d="${path(key)}"/>${mk}</svg><span class="ax">${top}</span>`;
+  let mk='';if(errs)series.forEach(s=>{if(s.err)mk+=`<i style="left:${X(s.t).toFixed(2)}%;top:${Y(Math.min(s[key]||0,top)).toFixed(2)}%"></i>`});
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${g}${second?`<path class="ln dash" d="${path(second)}"/>`:''}<path class="ln" d="${path(key)}"/></svg>${mk?`<div class="pts">${mk}</div>`:''}<span class="ax">${top}</span>`;
 }
 
 let shownId=null;
@@ -493,7 +495,7 @@ function showResult(r,o={}){
   R.innerHTML=`
   <div class="big"><div><b>${fmt(r.wpm)}</b><span>parole al minuto${o.best?' · nuovo record':''}</span></div><div><b>${fmt(r.acc)}%</b><span>precisione</span></div></div>
   <div class="chart">${lineChart(r.series)}</div>
-  <div class="legend"><span>— wpm</span><span>- - grezzo</span><span>× errori</span><span class="gz-bar__fill"></span><span>${fmt(r.dur,1)} s</span></div>
+  <div class="legend"><span>— wpm</span><span>- - grezzo</span><span>● errori</span><span class="gz-bar__fill"></span><span>${fmt(r.dur,1)} s</span></div>
   <div class="cols"><div>
     <div class="kv"><span>Grezzo</span><span>${fmt(r.raw)} wpm</span></div>
     <div class="kv"><span>Costanza</span><span>${fmt(r.cons)}%</span></div>
@@ -509,13 +511,20 @@ function showResult(r,o={}){
   $('#rNew').onclick=()=>{newTest();focusIn()};
   const rr=$('#rRep');if(rr)rr.onclick=()=>{repeat();focusIn()};
   $$('#hList tbody tr').forEach(tr=>tr.setAttribute('aria-selected',tr.dataset.id===r.id));
-  if(innerWidth<1000)showPane('paneTest');
+  showPage(false);
 }
 function repeat(){if(!T)return newTest();newTest(true)}
 
 /* ---------- Storico ---------- */
+function statusLine(){
+  const d0=new Date();d0.setHours(0,0,0,0);const td=TESTS.filter(t=>t.date>=d0.getTime());
+  const el=$('#sInfo');
+  if(!td.length){el.textContent=TESTS.length?'Nessun test oggi':'';return}
+  const a=k=>td.reduce((x,t)=>x+t[k],0)/td.length;const best=Math.max(...td.map(t=>t.wpm));
+  el.textContent=`Oggi ${td.length} test · media ${fmt(a('wpm'))} wpm · precisione ${fmt(a('acc'))}% · migliore ${fmt(best)} wpm`;
+}
 function renderHist(){
-  const n=TESTS.length;$('#hCount').textContent=n?`${n} test`:'';$('#sInfo').textContent=n?`${n} test salvati`:'Nessun test salvato';
+  const n=TESTS.length;$('#hCount').textContent=n?`${n} test`:'';statusLine();
   if(!n){$('#hSum').innerHTML='<p class="empty">Ancora nessun test</p>';$('#hChart').innerHTML='';$('#hHard').innerHTML='<p class="empty">—</p>';$('#hList').innerHTML='';return}
   const sorted=TESTS.slice().sort((a,b)=>a.date-b.date);
   const last10=sorted.slice(-10);
@@ -661,15 +670,13 @@ $$('input[data-set]').forEach(i=>i.addEventListener('change',()=>{S[i.dataset.se
 
 /* ---------- Tastiera ---------- */
 const hidden=$('#hidden');
-function focusIn(){if($('#stage').hidden)return;hidden.focus({preventScroll:true})}
+function focusIn(){if($('#stage').hidden||$('#pgTest').hidden)return;hidden.focus({preventScroll:true})}
 $('#stage').addEventListener('mousedown',e=>{e.preventDefault();focusIn()});
 hidden.addEventListener('focus',()=>$('#blur').hidden=true);
 hidden.addEventListener('blur',()=>{$('#blur').hidden=false});
 hidden.addEventListener('beforeinput',e=>{
   const t=e.inputType;
   if(t==='insertText'||t==='insertReplacementText'){e.preventDefault();for(const ch of (e.data||''))insert(ch)}
-  else if(t==='deleteContentBackward'){e.preventDefault();backspace(false)}
-  else if(t==='deleteWordBackward'||t==='deleteSoftLineBackward'||t==='deleteHardLineBackward'){e.preventDefault();backspace(true)}
   else if(t==='insertParagraph'||t==='insertLineBreak'){e.preventDefault()}
   else if(t.startsWith('insertComposition'))return;
   else if(t.startsWith('delete')||t.startsWith('history')||t.startsWith('format')){e.preventDefault()}
@@ -678,8 +685,10 @@ hidden.addEventListener('compositionend',e=>{for(const ch of (e.data||''))insert
 let composing=false;hidden.addEventListener('compositionstart',()=>composing=true);hidden.addEventListener('compositionend',()=>composing=false);
 hidden.addEventListener('input',()=>{if(!composing)hidden.value=''});
 document.addEventListener('keydown',e=>{
+  if($('#pgTest').hidden){if(e.key==='Escape')showPage(false);return}
   if(e.key==='Tab'){e.preventDefault();newTest();focusIn();return}
   if(e.key==='Escape'){e.preventDefault();repeat();focusIn();return}
+  if(e.key==='Backspace'&&document.activeElement===hidden&&!composing){e.preventDefault();backspace(e.altKey||e.ctrlKey||e.metaKey);return}
   const a=document.activeElement;
   if(a!==hidden&&!(a&&a.matches('input[type=text],input[type=search],textarea,select'))&&!e.metaKey&&!e.ctrlKey&&(e.key.length===1||e.key==='Dead'||e.key==='Backspace')&&!$('#stage').hidden)focusIn();
   if(e.key==='Enter'&&a!==hidden&&$('#stage').hidden&&!(a&&a.matches('button,label'))){e.preventDefault();newTest();focusIn()}
@@ -691,9 +700,11 @@ $('#theme').addEventListener('click',()=>{const dark=root.getAttribute('data-the
   if(dark)root.setAttribute('data-theme','dark');else root.removeAttribute('data-theme');
   $('#themeColor').setAttribute('content',dark?'#000000':'#ffffff');try{localStorage.setItem('typ1-tema',dark?'dark':'light')}catch(e){}
   setTimeout(focusIn,0)});
-const PANES=[['paneTest','Test'],['paneSet','Impostazioni'],['paneHist','Storico']];
-function showPane(id){$$('.gz-pane').forEach(p=>p.classList.toggle('is-on',p.id===id));$('#mode').textContent=PANES.find(p=>p[0]===id)[1];if(id==='paneTest')setTimeout(()=>{placeCaret();focusIn()},0)}
-$('#mode').onclick=()=>{const cur=PANES.findIndex(p=>$('#'+p[0]).classList.contains('is-on'));showPane(PANES[(cur+1)%PANES.length][0])};
+function showPage(stats){$('#pgTest').hidden=stats;$('#pgStats').hidden=!stats;$('#tabTest').setAttribute('aria-selected',!stats);$('#tabStats').setAttribute('aria-selected',stats);
+  if(!stats)setTimeout(()=>{if(T&&T.words.length)placeCaret();focusIn()},0)}
+$('#tabTest').onclick=()=>showPage(false);$('#tabStats').onclick=()=>showPage(true);
+function showPane(id){showPage(id!=='paneTest')}
+
 
 /* ---------- Avvio ---------- */
 (async()=>{

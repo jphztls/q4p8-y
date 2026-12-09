@@ -24,7 +24,15 @@ body.gz{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidde
 .gz-bar.gz-status{padding-bottom:env(safe-area-inset-bottom);height:calc(var(--bar-height) + env(safe-area-inset-bottom))}
 .gz-panes{flex:1 1 auto;min-height:0;display:grid;grid-auto-flow:column;grid-template-columns:minmax(0,1fr);padding:0 var(--space-3)}
 #paneTest{border:0}
-.pgsel{display:flex;gap:var(--space-4)}
+.mq{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap}
+.mq > span{display:inline-block;padding-right:0;animation:mq var(--mq-d,30s) linear infinite}
+.mq > span > span{padding-right:64px}
+.mq kbd{font:inherit}.mq i{font-style:italic}
+@keyframes mq{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.mq > span{animation:none}}
+header.gz-bar{position:relative}
+header .gz-notice{position:absolute;left:50%;transform:translateX(-50%);flex:none;background:var(--surface);padding:0 var(--space-3);max-width:70%}
+header .gz-notice:not(.is-on){pointer-events:none}
 .pgb{display:inline-flex;align-items:center;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}
 .pgb .gz-dot{margin-right:var(--space-2)}
 .pgb:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
@@ -140,6 +148,7 @@ svg .grid{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;stro
 
 <header class="gz-bar">
   <h1 class="gz-title">TYP-1</h1>
+  <span class="mq" id="mqTop"></span>
   <span class="gz-notice" id="notice" aria-live="polite"></span>
   <button class="gz-theme" id="theme" aria-label="Cambia tema"><span class="gz-dot"></span></button>
 </header>
@@ -217,11 +226,8 @@ svg .grid{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;stro
 </main>
 
 <footer class="gz-bar gz-status">
-  <span class="pgsel" role="tablist"><button class="pgb" id="pbTest" role="tab"><i class="gz-dot"></i>TEST</button><button class="pgb" id="pbStats" role="tab"><i class="gz-dot gz-dot--off"></i>STATISTICHE E IMPOSTAZIONI</button></span>
-  <span id="tInfo"></span>
-  <span id="sInfo" class="gz-italic"></span>
-  <span class="gz-bar__fill"></span>
-  <span id="fKeys" class="gz-italic"><kbd>Tab</kbd> nuovo test · <kbd>Esc</kbd> ripeti</span>
+  <button class="pgb" id="pgBtn" aria-label="Cambia pagina">TEST</button>
+  <span class="mq" id="mqBot"></span>
   <span>Jacopo Leccia 261209</span>
 </footer>
 
@@ -260,6 +266,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* ---------- Avvisi ---------- */
 let nT;
+function marquee(el,html){if(el._h===html)return;el._h=html;el.innerHTML=`<span><span>${html}</span><span>${html}</span></span>`;
+  requestAnimationFrame(()=>{const w=el.firstChild.offsetWidth/2;el.firstChild.style.setProperty('--mq-d',Math.max(8,w/40)+'s')})}
 function notice(m){const n=$('#notice');n.textContent=m;n.classList.add('is-on');clearTimeout(nT);nT=setTimeout(()=>n.classList.remove('is-on'),2600)}
 
 /* ---------- Suoni (sintetizzati, nessun file) ---------- */
@@ -413,7 +421,7 @@ let raf=0;function ghostLoop(){if(!T||T.done||!T.started){raf=0;return}placeGhos
 function info(){
   ghostNote();
   const m=T.mode==='time'?`${S.time} s`:T.mode==='words'?`${T.words.length} parole`:'Brano';
-  $('#tInfo').textContent=[T.srcLabel,m,S.ghost?`corsa a ${fmt(avgWpm()||30)} wpm`:''].filter(Boolean).join(' · ');
+  T.infoText=[T.srcLabel,m,S.ghost?`corsa a ${fmt(avgWpm()||30)} wpm`:''].filter(Boolean).map(esc).join(' · ');bottomLine();
   if(S.src==='custom')posNote();
 }
 function setState(){}
@@ -559,12 +567,16 @@ function showResult(r,o={}){
 function repeat(){if(!T)return newTest();newTest(true)}
 
 /* ---------- Storico ---------- */
+function bottomLine(){const stats=!$('#pgStats').hidden;
+  marquee($('#mqBot'),stats?'<kbd>Esc</kbd> <i>torna al test</i> · <i>clic su un test dello storico per vederlo in Ultimo test</i>':`${T&&T.infoText||''} · <kbd>Tab</kbd> <i>nuovo test</i> · <kbd>Esc</kbd> <i>ripeti lo stesso</i>`)}
 function statusLine(){
   const d0=new Date();d0.setHours(0,0,0,0);const td=TESTS.filter(t=>t.date>=d0.getTime());
-  const el=$('#sInfo');
-  if(!td.length){el.textContent=TESTS.length?'Nessun test oggi':'';return}
-  const a=k=>td.reduce((x,t)=>x+t[k],0)/td.length;const best=Math.max(...td.map(t=>t.wpm));
-  el.textContent=`Oggi ${td.length} test · media ${fmt(a('wpm'))} wpm · precisione ${fmt(a('acc'))}% · migliore ${fmt(best)} wpm`;
+  const parts=[];
+  if(td.length){const a=k=>td.reduce((x,t)=>x+t[k],0)/td.length;parts.push(`<i>Oggi</i> ${td.length} test · media ${fmt(a('wpm'))} wpm · precisione ${fmt(a('acc'))}% · migliore ${fmt(Math.max(...td.map(t=>t.wpm)))} wpm`)}
+  if(TESTS.length){const n=TESTS.length,a=k=>TESTS.reduce((x,t)=>x+t[k],0)/n,tot=TESTS.reduce((x,t)=>x+t.dur,0);
+    const s10=TESTS.slice().sort((x,y)=>x.date-y.date).slice(-10),a10=s10.reduce((x,t)=>x+t.wpm,0)/s10.length;
+    parts.push(`<i>Sempre</i> ${n} test · media ${fmt(a('wpm'))} wpm · ultimi 10 ${fmt(a10)} wpm · precisione ${fmt(a('acc'))}% · record ${fmt(Math.max(...TESTS.map(t=>t.wpm)))} wpm · pratica ${Math.round(tot/60)} min`)}
+  marquee($('#mqTop'),parts.length?parts.join(' · '):'<i>Nessun test ancora: inizia a scrivere</i>');
 }
 function renderHist(){
   const n=TESTS.length;$('#hCount').textContent=n?`${n} test`:'';statusLine();
@@ -744,9 +756,9 @@ $('#theme').addEventListener('click',()=>{const dark=root.getAttribute('data-the
   if(dark)root.setAttribute('data-theme','dark');else root.removeAttribute('data-theme');
   $('#themeColor').setAttribute('content',dark?'#000000':'#ffffff');try{localStorage.setItem('typ1-tema',dark?'dark':'light')}catch(e){}
   setTimeout(focusIn,0)});
-function showPage(stats){$('#pgTest').hidden=stats;$('#fKeys').hidden=stats;$('#tInfo').hidden=stats;$('#pgStats').hidden=!stats;$('#pbTest .gz-dot').classList.toggle('gz-dot--off',stats);$('#pbStats .gz-dot').classList.toggle('gz-dot--off',!stats);$('#pbTest').setAttribute('aria-selected',!stats);$('#pbStats').setAttribute('aria-selected',stats);
+function showPage(stats){$('#pgTest').hidden=stats;$('#pgStats').hidden=!stats;$('#pgBtn').textContent=stats?'STATISTICHE E IMPOSTAZIONI':'TEST';bottomLine();
   if(!stats)setTimeout(()=>{if(T&&T.words.length)placeCaret();focusIn()},0)}
-$('#pbTest').onclick=()=>showPage(false);$('#pbStats').onclick=()=>showPage(true);
+$('#pgBtn').onclick=()=>showPage($('#pgStats').hidden);
 function showPane(id){showPage(id!=='paneTest')}
 
 

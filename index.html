@@ -24,12 +24,14 @@ body.gz{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidde
 .gz-bar.gz-status{padding-bottom:env(safe-area-inset-bottom);height:calc(var(--bar-height) + env(safe-area-inset-bottom))}
 .gz-panes{flex:1 1 auto;min-height:0;display:grid;grid-auto-flow:column;grid-template-columns:minmax(0,1fr);padding:0 var(--space-3)}
 #paneTest{border:0}
-.mq{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap}
-.mq > span{display:inline-block;padding-right:0;animation:mq var(--mq-d,30s) linear infinite}
-.mq > span > span{padding-right:64px}
+.mq{position:relative;flex:1 1 0;min-width:0;align-self:stretch;overflow:hidden;white-space:nowrap}
+.mq .trk{position:absolute;left:0;top:0;height:100%;display:flex;align-items:center;will-change:transform}
+.mq .trk > span{flex:none}
+.mq.run .trk{animation:mq var(--mq-d,30s) linear infinite}
+.mq.run .trk > span{padding-right:64px}
 .mq kbd{font:inherit}.mq i{font-style:italic}
-@keyframes mq{to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion:reduce){.mq > span{animation:none}}
+@keyframes mq{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@media (prefers-reduced-motion:reduce){.mq.run .trk{animation:none}}
 header.gz-bar{position:relative}
 header .gz-notice{position:absolute;left:50%;transform:translateX(-50%);flex:none;background:var(--surface);padding:0 var(--space-3);max-width:70%}
 header .gz-notice:not(.is-on){pointer-events:none}
@@ -266,8 +268,13 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* ---------- Avvisi ---------- */
 let nT;
-function marquee(el,html){if(el._h===html)return;el._h=html;el.innerHTML=`<span><span>${html}</span><span>${html}</span></span>`;
-  requestAnimationFrame(()=>{const w=el.firstChild.offsetWidth/2;el.firstChild.style.setProperty('--mq-d',Math.max(8,w/40)+'s')})}
+function marquee(el,html){if(el._h!==html){el._h=html;el.innerHTML=`<span class="trk"><span>${html}</span></span>`}fitMq(el)}
+function fitMq(el){const trk=el.firstChild;if(!trk)return;const one=trk.firstChild;
+  el.classList.remove('run');while(trk.children.length>1)trk.lastChild.remove();
+  if(one.offsetWidth<=el.clientWidth)return;
+  trk.appendChild(one.cloneNode(true));el.classList.add('run');
+  trk.style.setProperty('--mq-d',Math.max(6,(one.offsetWidth+64)/40)+'s')}
+if(window.ResizeObserver){const ro=new ResizeObserver(es=>es.forEach(e=>fitMq(e.target)));requestAnimationFrame(()=>document.querySelectorAll('.mq').forEach(m=>ro.observe(m)))}
 function notice(m){const n=$('#notice');n.textContent=m;n.classList.add('is-on');clearTimeout(nT);nT=setTimeout(()=>n.classList.remove('is-on'),2600)}
 
 /* ---------- Suoni (sintetizzati, nessun file) ---------- */

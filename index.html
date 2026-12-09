@@ -388,15 +388,18 @@ function updateLive(){
   if(T.mode==='time'){const left=T.started?Math.max(0,Math.ceil(S.time-(performance.now()-T.t0)/1000)):S.time;L.textContent=left}
   else L.textContent=T.words.length?`${Math.min(T.wi,T.words.length)}/${T.words.length}`:'';
 }
+function charXY(i,n){const w=wordsEl.children[i];if(!w||w===caret||w===ghost)return null;const L=w.children;if(!L.length)return null;
+  if(n<L.length)return{x:L[n].offsetLeft,y:L[n].offsetTop,w:L[n].offsetWidth};const l=L[L.length-1];return{x:l.offsetLeft+l.offsetWidth,y:l.offsetTop,w:l.offsetWidth}}
 function placeGhost(el){
   if(!T||!T.ghostWpm||!T.words.length){ghost.hidden=true;return}
-  let n=Math.floor(el*T.ghostWpm*5/60),i=0;
+  const pos=el*T.ghostWpm*5/60;let n=Math.floor(pos),f=pos-n,i=0;
   while(i<T.words.length&&n>T.words[i].length){n-=T.words[i].length+1;i++}
-  const w=wordsEl.children[i];if(!w||w===caret||w===ghost){ghost.hidden=true;return}
-  const L=w.children;let x,y;
-  if(n<L.length){x=L[n].offsetLeft+L[n].offsetWidth/2;y=L[n].offsetTop}else{const l=L[L.length-1];x=l.offsetLeft+l.offsetWidth*1.5;y=l.offsetTop}
+  const a=charXY(i,n);if(!a){ghost.hidden=true;return}
+  const b=n<T.words[i].length?charXY(i,n+1):charXY(i+1,0);
+  let x=a.x,y=a.y;if(b&&Math.abs(b.y-a.y)<2)x=a.x+(b.x-a.x)*f;else x=a.x+a.w*f;
+  x+=a.w/2;
   const top=Math.round(y/lineH)*lineH;
-  ghost.hidden=false;ghost.style.left=x+'px';ghost.style.top=(top+lineH-9)+'px';
+  ghost.hidden=false;ghost.style.transform=`translate(${x.toFixed(2)}px,${top+lineH-9}px)`;
   if(T.mode==='time'&&i>T.words.length-5)while(T.words.length-i<40)appendWord(pushWord());
 }
 let raf=0;function ghostLoop(){if(!T||T.done||!T.started){raf=0;return}placeGhost((performance.now()-T.t0)/1000);raf=requestAnimationFrame(ghostLoop)}

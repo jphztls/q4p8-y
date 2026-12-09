@@ -84,6 +84,7 @@ body.gz{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidde
 .l.x,.l.e{background:var(--surface-inverse);color:var(--ink-inverse)}
 .l.e{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
 .caret{position:absolute;left:0;top:0;width:2px;height:calc(var(--tx-size) * 1.05);background:var(--ink);pointer-events:none;transition:left 60ms linear,top 60ms linear}
+.ghost{position:absolute;left:0;top:0;width:8px;height:8px;margin-left:-4px;border-radius:var(--radius-dot);background:var(--ink);pointer-events:none}
 .caret.idle{animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.caret,.words{transition:none}.caret.idle{animation:none}}
@@ -189,6 +190,8 @@ svg .grid{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;stro
       </div>
       <div class="sec">
       <div class="gz-checkrow"><span class="lbl">Suoni</span><label class="gz-check"><input type="checkbox" data-set="sndKey">Tasti</label><label class="gz-check"><input type="checkbox" data-set="sndErr">Errori</label></div>
+      <div class="gz-checkrow"><span class="lbl">Corsa</span><label class="gz-check"><input type="checkbox" data-set="ghost">Contro la mia media</label></div>
+      <p class="note" id="ghostNote"></p>
       </div>
       <div class="sec">
       <label class="gz-drop" id="drop"><input type="file" id="fText" accept=".txt,.md,text/plain" multiple class="gz-sr"><span>Carica o trascina un .txt</span><span class="gz-italic">per studiare</span></label>
@@ -233,7 +236,7 @@ en:`the be to of and a in that have it for not on with he as you do at this but 
 const WL={it:WORDS.it.split(/\s+/),en:WORDS.en.split(/\s+/)};
 
 /* ---------- Impostazioni ---------- */
-const DEF={src:'words',lang:'it',punct:false,nums:false,order:'seq',simplify:true,mode:'time',time:30,words:25,sndKey:false,sndErr:false,textId:null};
+const DEF={src:'words',lang:'it',punct:false,nums:false,order:'seq',simplify:true,mode:'time',time:30,words:25,sndKey:false,sndErr:false,ghost:false,textId:null};
 let S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem('typ1-set')||'{}'))}catch(e){}
 const saveS=()=>{try{localStorage.setItem('typ1-set',JSON.stringify(S))}catch(e){}};
@@ -343,6 +346,9 @@ function pushWord(){const w=gen?gen():'…';T.words.push(w);return w}
 /* ---------- Rendering ---------- */
 const wordsEl=$('#words');
 const caret=document.createElement('div');caret.className='caret idle';
+const ghost=document.createElement('div');ghost.className='ghost';ghost.hidden=true;
+const avgWpm=()=>TESTS.length?TESTS.reduce((a,t)=>a+t.wpm,0)/TESTS.length:0;
+function ghostNote(){const n=$('#ghostNote');if(!n)return;const a=avgWpm();n.textContent=a?`Un pallino scorre alla tua media di sempre, ${fmt(a)} wpm su ${TESTS.length} test`:'Un pallino scorre alla tua media; finché non ci sono test va a 30 wpm'}
 function wordHTML(i){
   const t=T.words[i]||'',ty=T.typed[i]||'';let h='';
   const n=Math.max(t.length,ty.length);
@@ -356,7 +362,7 @@ function wordClass(i){return 'w'+(i<T.wi&&T.typed[i]!==T.words[i]?' err':'')}
 function renderWords(){
   if(!T.words.length){wordsEl.innerHTML=`<span class="w l u">${S.src==='custom'?(TEXTS.length?'Scegli un testo a destra':'Carica un .txt a destra per allenarti sui tuoi testi'):'…'}</span>`;wordsEl.style.transform='';updateLive();return}
   wordsEl.innerHTML=T.words.map((w,i)=>`<span class="${wordClass(i)}" data-i="${i}">${wordHTML(i)}</span>`).join(' ');
-  wordsEl.appendChild(caret);
+  wordsEl.appendChild(caret);wordsEl.appendChild(ghost);T.ghostWpm=S.ghost?(avgWpm()||30):0;placeGhost(0);
   showRun();updateLive();placeCaret();info();
 }
 function rw(i){const el=wordsEl.children[i];if(!el||el===caret)return;el.className=wordClass(i);el.innerHTML=wordHTML(i)}
@@ -382,9 +388,22 @@ function updateLive(){
   if(T.mode==='time'){const left=T.started?Math.max(0,Math.ceil(S.time-(performance.now()-T.t0)/1000)):S.time;L.textContent=left}
   else L.textContent=T.words.length?`${Math.min(T.wi,T.words.length)}/${T.words.length}`:'';
 }
+function placeGhost(el){
+  if(!T||!T.ghostWpm||!T.words.length){ghost.hidden=true;return}
+  let n=Math.floor(el*T.ghostWpm*5/60),i=0;
+  while(i<T.words.length&&n>T.words[i].length){n-=T.words[i].length+1;i++}
+  const w=wordsEl.children[i];if(!w||w===caret||w===ghost){ghost.hidden=true;return}
+  const L=w.children;let x,y;
+  if(n<L.length){x=L[n].offsetLeft+L[n].offsetWidth/2;y=L[n].offsetTop}else{const l=L[L.length-1];x=l.offsetLeft+l.offsetWidth*1.5;y=l.offsetTop}
+  const top=Math.round(y/lineH)*lineH;
+  ghost.hidden=false;ghost.style.left=x+'px';ghost.style.top=(top+lineH-9)+'px';
+  if(T.mode==='time'&&i>T.words.length-5)while(T.words.length-i<40)appendWord(pushWord());
+}
+let raf=0;function ghostLoop(){if(!T||T.done||!T.started){raf=0;return}placeGhost((performance.now()-T.t0)/1000);raf=requestAnimationFrame(ghostLoop)}
 function info(){
+  ghostNote();
   const m=T.mode==='time'?`${S.time} s`:T.mode==='words'?`${T.words.length} parole`:'Brano';
-  $('#tInfo').textContent=[T.srcLabel,m].filter(Boolean).join(' · ');
+  $('#tInfo').textContent=[T.srcLabel,m,S.ghost?`corsa a ${fmt(avgWpm()||30)} wpm`:''].filter(Boolean).join(' · ');
   if(S.src==='custom')posNote();
 }
 function setState(){}
@@ -392,7 +411,7 @@ function showRun(){}
 
 /* ---------- Timer ---------- */
 let tick=null;
-function startTimer(){T.started=true;T.t0=performance.now();T.lastSec=0;setState('In corso',true);tick=setInterval(onTick,100)}
+function startTimer(){T.started=true;T.t0=performance.now();T.lastSec=0;setState('In corso',true);tick=setInterval(onTick,100);if(T.ghostWpm&&!raf)raf=requestAnimationFrame(ghostLoop)}
 function stopTimer(){if(tick){clearInterval(tick);tick=null}}
 function onTick(){
   if(!T||T.done)return;
@@ -467,6 +486,7 @@ function finish(){
   setState('Fine',false);
   if(invalid){notice('Test troppo breve, non salvato');newTest();return}
   const key=cfgKey(rec);const prevBest=TESTS.filter(t=>cfgKey(t)===key).reduce((a,t)=>Math.max(a,t.wpm),0);
+  if(T.ghostWpm)rec.ghost=+T.ghostWpm.toFixed(1);
   TESTS.push(rec);dbPut('tests',rec).catch(()=>notice('Non riesco a salvare il test'));
   // avanza nel testo proprio
   if(T.textInfo&&S.order==='seq'){const t=TEXTS.find(z=>z.id===T.textInfo.id);if(t){
@@ -477,7 +497,7 @@ function finish(){
   const best=rec.wpm>prevBest&&prevBest>0;
   if(best)notice(`Nuovo record: ${fmt(rec.wpm)} wpm`);
   prevT=T;renderHist();showResult(rec,{best,prevBest});
-  if(!best)notice(`${fmt(rec.wpm)} wpm · ${fmt(rec.acc)}% · dettagli in Statistiche`);
+  if(!best)notice(T.ghostWpm?(rec.wpm>=T.ghostWpm?`Media battuta: ${fmt(rec.wpm)} contro ${fmt(T.ghostWpm)} wpm`:`${fmt(rec.wpm)} wpm, ${fmt(T.ghostWpm-rec.wpm)} sotto la tua media`):`${fmt(rec.wpm)} wpm · ${fmt(rec.acc)}% · dettagli in Statistiche`);
   newTest();
 }
 function wrongWords(){const o={};const n=Math.min(T.wi,T.words.length);for(let i=0;i<n;i++)if(T.typed[i]!==T.words[i]){const w=T.words[i].toLowerCase().replace(/^["'(«]+|["'),.;:!?»]+$/g,'');if(w)o[w]=(o[w]||0)+1}return o}

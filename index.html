@@ -33,8 +33,14 @@ body.gz{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidde
 @media (min-width:1800px){:root{--tx-size:32px;--tx-line:52px}}
 
 /* Righe del menu: filetto sopra e sotto ogni riga, spazio fra gli argomenti, opzioni brevi su una riga. */
-.gz-pane__body .gz-rowhead{border-bottom:var(--border-hairline) solid var(--line)}
-.gz-pane__body .gz-rowhead:not(:first-child){margin-top:var(--space-3)}
+.sec{position:relative}
+.sec + .sec{margin-top:var(--space-3);border-top:var(--border-hairline) solid var(--line)}
+.sec :is(.kv,.gz-btnrow,.gz-checkrow,.note,.txr,.empty,.chart,.legend,.big,.gz-drop,.hard,.resText,.tbl td,.tbl th,.txl){border-bottom-style:dashed}
+.sec::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--border-hairline);background:var(--line);pointer-events:none}
+.txl{border-bottom:0!important}.txr:last-child{border-bottom:var(--border-hairline) dashed var(--line)!important;height:calc(var(--row) + 1px)!important}
+.hard{align-items:center}.hard .lbl{font-style:italic;line-height:var(--row);margin-right:var(--space-2)}
+.hard b{font-family:var(--font-sans)!important;padding:0 var(--space-1)}
+.gz-status kbd{font:inherit;font-style:normal}
 .note{margin:0;padding:calc((var(--row) - var(--lead)) / 2) var(--pad);line-height:var(--lead);border-bottom:var(--border-hairline) solid var(--line);font-style:italic}
 .gz-btnrow{display:flex;height:calc(var(--row) + 1px);border-bottom:var(--border-hairline) solid var(--line)}
 .gz-btnrow > *{flex:1 1 0;display:flex;align-items:center;justify-content:center;height:var(--row);padding:0 var(--pad);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit}
@@ -134,7 +140,6 @@ svg .grid{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;stro
 
 <main class="gz-panes" id="pgTest">
   <section class="gz-pane" id="paneTest" aria-label="Test">
-    <div class="gz-pane__head"><span id="tHead">Test</span><span class="gz-italic" id="tInfo"></span></div>
     <div class="gz-pane__body">
       <div class="stage" id="stage">
         <div class="live" id="live"></div>
@@ -144,7 +149,6 @@ svg .grid{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;stro
         </div>
         <input id="hidden" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Scrivi qui">
       </div>
-      <div class="keys"><span><kbd>Tab</kbd> nuovo test</span><span><kbd>Esc</kbd> ripeti lo stesso</span></div>
     </div>
   </section>
 
@@ -155,21 +159,10 @@ svg .grid{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;stro
   <section class="gz-pane" id="paneHist" aria-label="Storico">
     <div class="gz-pane__head"><span>Storico</span><span class="gz-italic" id="hCount"></span></div>
     <div class="gz-pane__body">
-      <p class="gz-rowhead">Riepilogo</p>
-      <div id="hSum"></div>
-      <p class="gz-rowhead">Andamento</p>
-      <div id="hChart"></div>
-      <p class="gz-rowhead">Tasti sbagliati più spesso</p>
-      <div id="hHard"></div>
-      <p class="gz-rowhead">Test</p>
-      <div id="hList"></div>
-      <p class="gz-rowhead">Archivio</p>
-      <div class="gz-btnrow">
-        <button class="gz-cellbtn" id="bExport">Salva ZIP</button>
-        <label class="gz-cellbtn" id="bImport" tabindex="0">Carica ZIP<input type="file" id="fImport" accept=".zip,application/zip" class="gz-sr"></label>
-        <button class="gz-cellbtn" id="bClear">Svuota</button>
-      </div>
-      <p class="note">Lo ZIP contiene storico, testi e impostazioni. Caricandolo si unisce a quello che c'è, senza doppioni.</p>
+      <div class="sec" id="hSum"></div>
+      <div class="sec" id="hChartS"><div id="hChart"></div></div>
+      <div class="sec" id="hHardS"><div id="hHard"></div></div>
+      <div class="sec" id="hListS"><div id="hList"></div></div>
     </div>
   </section>
 
@@ -181,34 +174,45 @@ svg .grid{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;stro
   <aside class="gz-pane" id="paneSet" aria-label="Impostazioni">
     <div class="gz-pane__head"><span>Impostazioni</span></div>
     <div class="gz-pane__body">
-      <p class="gz-rowhead">Testo</p>
+      <div class="sec">
       <div class="gz-btnrow" data-set="src"><span class="lbl">Sorgente</span><button class="gz-cellbtn" data-v="words">Parole</button><button class="gz-cellbtn" data-v="custom">Miei testi</button></div>
       <div class="gz-btnrow" data-set="lang" data-show="words"><span class="lbl">Lingua</span><button class="gz-cellbtn" data-v="it">Italiano</button><button class="gz-cellbtn" data-v="en">Inglese</button></div>
       <div class="gz-checkrow" data-show="words"><span class="lbl">Aggiungi</span><label class="gz-check"><input type="checkbox" data-set="punct">Punteggiatura</label><label class="gz-check"><input type="checkbox" data-set="nums">Numeri</label></div>
       <div class="gz-btnrow" data-set="order" data-show="custom"><span class="lbl">Ordine</span><button class="gz-cellbtn" data-v="seq">In ordine</button><button class="gz-cellbtn" data-v="rnd">A caso</button></div>
       <div class="gz-checkrow" data-show="custom"><span class="lbl">Tipografia</span><label class="gz-check"><input type="checkbox" data-set="simplify">Semplifica</label></div>
       <div data-show="custom"><p class="note" id="posNote"></p></div>
-
-      <p class="gz-rowhead">Modalità</p>
+      </div>
+      <div class="sec">
       <div class="gz-btnrow" data-set="mode"><span class="lbl">Fine</span><button class="gz-cellbtn" data-v="time">Tempo</button><button class="gz-cellbtn" data-v="words">Parole</button><button class="gz-cellbtn" data-v="passage" data-show="custom">Brano</button></div>
       <div class="gz-btnrow" data-set="time" data-show="time"><span class="lbl">Secondi</span><button class="gz-cellbtn" data-v="15">15</button><button class="gz-cellbtn" data-v="30">30</button><button class="gz-cellbtn" data-v="60">60</button><button class="gz-cellbtn" data-v="120">120</button></div>
       <div class="gz-btnrow" data-set="words" data-show="wcount"><span class="lbl">Parole</span><button class="gz-cellbtn" data-v="10">10</button><button class="gz-cellbtn" data-v="25">25</button><button class="gz-cellbtn" data-v="50">50</button><button class="gz-cellbtn" data-v="100">100</button></div>
-
-      <p class="gz-rowhead">Suoni</p>
-      <div class="gz-checkrow"><label class="gz-check"><input type="checkbox" data-set="sndKey">Tasti</label><label class="gz-check"><input type="checkbox" data-set="sndErr">Errori</label></div>
-
-      <p class="gz-rowhead">Miei testi</p>
+      </div>
+      <div class="sec">
+      <div class="gz-checkrow"><span class="lbl">Suoni</span><label class="gz-check"><input type="checkbox" data-set="sndKey">Tasti</label><label class="gz-check"><input type="checkbox" data-set="sndErr">Errori</label></div>
+      </div>
+      <div class="sec">
       <label class="gz-drop" id="drop"><input type="file" id="fText" accept=".txt,.md,text/plain" multiple class="gz-sr"><span>Carica o trascina un .txt</span><span class="gz-italic">per studiare</span></label>
       <div class="txl" id="txList"></div>
       <p class="note">Ogni riga vuota separa un brano. In ordine, il test riparte da dove eri arrivato.</p>
+      </div>
+      <div class="sec">
+      <div class="gz-btnrow">
+        <button class="gz-cellbtn" id="bExport">Salva ZIP</button>
+        <label class="gz-cellbtn" id="bImport" tabindex="0">Carica ZIP<input type="file" id="fImport" accept=".zip,application/zip" class="gz-sr"></label>
+        <button class="gz-cellbtn" id="bClear">Svuota</button>
+      </div>
+      <p class="note">Lo ZIP contiene storico, testi e impostazioni. Caricandolo si unisce a quello che c'è, senza doppioni.</p>
+      </div>
     </div>
   </aside>
 </main>
 
 <footer class="gz-bar gz-status">
+  <span id="tInfo"></span>
   <span id="sInfo" class="gz-italic"></span>
   <span class="gz-bar__fill"></span>
-  <span class="gz-italic">v3</span>
+  <span id="fKeys" class="gz-italic"><kbd>Tab</kbd> nuovo test · <kbd>Esc</kbd> ripeti</span>
+  <span>Jacopo Leccia 261209</span>
 </footer>
 
 <script>
@@ -456,7 +460,7 @@ function finish(){
   const rec={id:uid(),date:Date.now(),src:S.src,lang:S.lang,label:T.srcLabel,mode:T.mode,param:T.mode==='time'?S.time:T.mode==='words'?T.words.length:T.words.length,
     punct:S.src==='words'&&S.punct,nums:S.src==='words'&&S.nums,
     wpm:+wpm.toFixed(2),raw:+raw.toFixed(2),acc:+acc.toFixed(2),cons:+cons.toFixed(1),dur:+el.toFixed(2),
-    chars:{c,x,e,m},keys:T.keys,errKeys:T.errKeys,missed:T.missed,
+    chars:{c,x,e,m},keys:T.keys,errKeys:T.errKeys,missed:T.missed,wrong:wrongWords(),
     series:T.series.map(s=>({t:s.t,wpm:+s.wpm.toFixed(1),raw:+s.raw.toFixed(1),err:s.err})),
     text:T.words.slice(0,Math.min(T.words.length,T.wi+1)).join(' ').slice(0,4000)};
   const invalid=T.keys<5||el<2;
@@ -476,6 +480,7 @@ function finish(){
   if(!best)notice(`${fmt(rec.wpm)} wpm · ${fmt(rec.acc)}% · dettagli in Statistiche`);
   newTest();
 }
+function wrongWords(){const o={};const n=Math.min(T.wi,T.words.length);for(let i=0;i<n;i++)if(T.typed[i]!==T.words[i]){const w=T.words[i].toLowerCase().replace(/^["'(«]+|["'),.;:!?»]+$/g,'');if(w)o[w]=(o[w]||0)+1}return o}
 const cfgKey=t=>[t.src==='custom'?'testo':t.lang,t.mode,t.mode==='passage'?'':t.param,t.punct?'p':'',t.nums?'n':''].join('|');
 function modeLabel(t){return t.mode==='time'?`${t.param} s`:t.mode==='words'?`${t.param} parole`:'Brano'}
 function srcLabel(t){return t.src==='custom'?(t.label||'Testo'):(t.lang==='it'?'IT':'EN')+(t.punct?' · punt.':'')+(t.nums?' · num.':'')}
@@ -502,10 +507,10 @@ function showResult(r,o={}){
   const d=new Date(r.date);
   const ex=r.mode==='time'?'':'';
   R.innerHTML=`
-  <div class="big"><div><b>${fmt(r.wpm)}</b><span>parole al minuto${o.best?' · nuovo record':''}</span></div><div><b>${fmt(r.acc)}%</b><span>precisione</span></div></div>
+  <div class="sec"><div class="big"><div><b>${fmt(r.wpm)}</b><span>parole al minuto${o.best?' · nuovo record':''}</span></div><div><b>${fmt(r.acc)}%</b><span>precisione</span></div></div>
   <div class="chart">${lineChart(r.series)}</div>
-  <div class="legend"><span>— wpm</span><span>- - grezzo</span><span>● errori</span><span class="gz-bar__fill"></span><span>${fmt(r.dur,1)} s</span></div>
-  <div class="cols"><div>
+  <div class="legend"><span>— wpm</span><span>- - grezzo</span><span>● errori</span><span class="gz-bar__fill"></span><span>${fmt(r.dur,1)} s</span></div></div>
+  <div class="sec"><div class="cols"><div>
     <div class="kv"><span>Grezzo</span><span>${fmt(r.raw)} wpm</span></div>
     <div class="kv"><span>Costanza</span><span>${fmt(r.cons)}%</span></div>
     <div class="kv"><span>Record qui</span><span>${o.unsaved?'—':fmt(Math.max(o.prevBest||0,...TESTS.filter(t=>cfgKey(t)===cfgKey(r)).map(t=>t.wpm)))+' wpm'}</span></div>
@@ -514,8 +519,8 @@ function showResult(r,o={}){
     <div class="kv"><span>Modalità</span><span>${esc(modeLabel(r))}</span></div>
     <div class="kv"><span>Testo</span><span>${esc(srcLabel(r))}</span></div>
   </div></div>
-  <p class="note">Caratteri: corretti, sbagliati, in più, mancanti. ${d.toLocaleDateString('it-IT')} ${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}${o.unsaved?' · non salvato':''}</p>
-  ${o.past&&r.text?`<div class="resText">${esc(r.text)}</div>`:''}
+  <p class="note">Caratteri: corretti, sbagliati, in più, mancanti. ${d.toLocaleDateString('it-IT')} ${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}${o.unsaved?' · non salvato':''}</p></div>
+  ${o.past&&r.text?`<div class="sec"><div class="resText">${esc(r.text)}</div></div>`:''}
   <div class="gz-btnrow"><button class="gz-cellbtn" id="rNew">Nuovo test</button>${o.past||!prevT?'':'<button class="gz-cellbtn" id="rRep">Ripeti lo stesso</button>'}</div>`;
   $('#rNew').onclick=()=>{newTest();showPage(false)};
   const rr=$('#rRep');if(rr)rr.onclick=()=>{if(prevT){T=prevT;repeat()}showPage(false)};
@@ -533,7 +538,7 @@ function statusLine(){
 }
 function renderHist(){
   const n=TESTS.length;$('#hCount').textContent=n?`${n} test`:'';statusLine();
-  if(!n){$('#hSum').innerHTML='<p class="empty">Ancora nessun test</p>';$('#hChart').innerHTML='';$('#hHard').innerHTML='<p class="empty">—</p>';$('#hList').innerHTML='';return}
+  if(!n){$('#hSum').innerHTML='<p class="empty">Ancora nessun test</p>';$('#hChart').innerHTML='';$('#hHard').innerHTML='<p class="empty">Parole sbagliate: nessuna</p>';$('#hList').innerHTML='';return}
   const sorted=TESTS.slice().sort((a,b)=>a.date-b.date);
   const last10=sorted.slice(-10);
   const avg=k=>last10.reduce((a,t)=>a+t[k],0)/last10.length;
@@ -546,9 +551,9 @@ function renderHist(){
    <div class="kv"><span>Tempo di pratica</span><span>${h?h+' h ':''}${mi} min ${h?'':se+' s'}</span></div>`;
   const pts=sorted.slice(-60).map((t,i)=>({t:i+1,wpm:t.wpm,acc:t.acc,err:0}));
   $('#hChart').innerHTML=pts.length>1?`<div class="chart small">${lineChart(pts,{second:null,errs:false})}</div><p class="note">Ultimi ${pts.length} test, parole al minuto</p>`:'<p class="empty">Il grafico appare dal secondo test</p>';
-  const miss={};for(const t of TESTS)for(const k in t.missed||{}){if(k==='extra')continue;miss[k]=(miss[k]||0)+t.missed[k]}
+  const miss={};for(const t of TESTS)for(const k in t.wrong||{})miss[k]=(miss[k]||0)+t.wrong[k];
   const top=Object.entries(miss).sort((a,b)=>b[1]-a[1]).slice(0,12);
-  $('#hHard').innerHTML=top.length?`<div class="hard">${top.map(([k,v])=>`<span><b>${k===' '?'␣':esc(k)}</b>${v}</span>`).join('')}</div>`:'<p class="empty">Nessun errore, per ora</p>';
+  $('#hHard').innerHTML=top.length?`<div class="hard"><span class="lbl">Parole sbagliate</span>${top.map(([k,v])=>`<span><b>${esc(k)}</b>${v}</span>`).join('')}</div>`:'<p class="empty">Parole sbagliate: nessuna, per ora</p>';
   const rows=sorted.slice().reverse().slice(0,200).map(t=>{const d=new Date(t.date);return `<tr data-id="${t.id}"><td>${d.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})} ${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</td><td>${esc(modeLabel(t))} · ${esc(srcLabel(t))}</td><td class="n">${fmt(t.wpm)}</td><td class="n">${fmt(t.acc)}%</td></tr>`}).join('');
   $('#hList').innerHTML=`<table class="tbl"><thead><tr><th style="width:7.2em">Data</th><th>Test</th><th class="n">wpm</th><th class="n">prec.</th></tr></thead><tbody>${rows}</tbody></table>`;
   $$('#hList tbody tr').forEach(tr=>tr.onclick=()=>{const t=TESTS.find(z=>z.id===tr.dataset.id);if(t)showResult(t,{past:t.id!==shownLast()})});
@@ -708,7 +713,7 @@ $('#theme').addEventListener('click',()=>{const dark=root.getAttribute('data-the
   if(dark)root.setAttribute('data-theme','dark');else root.removeAttribute('data-theme');
   $('#themeColor').setAttribute('content',dark?'#000000':'#ffffff');try{localStorage.setItem('typ1-tema',dark?'dark':'light')}catch(e){}
   setTimeout(focusIn,0)});
-function showPage(stats){$('#pgTest').hidden=stats;$('#pgStats').hidden=!stats;$('#mode').textContent=stats?'Statistiche e impostazioni':'Test';
+function showPage(stats){$('#pgTest').hidden=stats;$('#fKeys').hidden=stats;$('#tInfo').hidden=stats;$('#pgStats').hidden=!stats;$('#mode').textContent=stats?'Statistiche e impostazioni':'Test';
   if(!stats)setTimeout(()=>{if(T&&T.words.length)placeCaret();focusIn()},0)}
 $('#mode').onclick=()=>showPage(!$('#pgStats').hidden?false:true);
 function showPane(id){showPage(id!=='paneTest')}

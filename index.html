@@ -23,6 +23,12 @@ body.gz{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidde
 .gz-bar .gz-title{margin:0;white-space:nowrap}
 .gz-bar.gz-status{padding-bottom:env(safe-area-inset-bottom);height:calc(var(--bar-height) + env(safe-area-inset-bottom))}
 .gz-panes{flex:1 1 auto;min-height:0;display:grid;grid-auto-flow:column;grid-template-columns:minmax(0,1fr);padding:0 var(--space-3)}
+#paneTest{border:0}
+.pgsel{display:flex;gap:var(--space-4)}
+.pgb{display:inline-flex;align-items:center;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}
+.pgb .gz-dot{margin-right:var(--space-2)}
+.pgb:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.pgb:focus{outline:none}.pgb:focus-visible{outline:var(--border-hairline) solid var(--focus-ring);outline-offset:var(--focus-offset)}
 #pgStats{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}
 .res .cols{grid-template-columns:minmax(0,1fr)!important}.res .cols > div + div{border-left:0!important}
 @media (max-width:899px){#pgStats{grid-template-columns:minmax(0,1fr);grid-auto-flow:row;overflow:auto}#pgStats .gz-pane + .gz-pane{border-left:var(--border-hairline) solid var(--line);border-top:0}}
@@ -76,7 +82,7 @@ body.gz{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidde
 .stage:focus-within .blur{display:none}
 .live,.view{width:100%;max-width:64ch;margin-left:auto;margin-right:auto}
 .live{font-family:var(--font-mono);font-size:var(--tx-size);line-height:var(--tx-line);height:var(--tx-line);font-variant-numeric:tabular-nums}
-.view{position:relative;height:calc(var(--tx-line) * 3);overflow:hidden;font-family:var(--font-mono);font-size:var(--tx-size);line-height:var(--tx-line)}
+.view{position:relative;height:calc(var(--tx-line) * var(--lines,3));overflow:hidden;font-family:var(--font-mono);font-size:var(--tx-size);line-height:var(--tx-line)}
 .words{position:relative;transition:transform 90ms ease-out;overflow-wrap:normal;font-synthesis:none}
 .w{white-space:nowrap}
 .w.err{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
@@ -134,7 +140,6 @@ svg .grid{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;stro
 
 <header class="gz-bar">
   <h1 class="gz-title">TYP-1</h1>
-  <button class="gz-mode" id="mode" aria-label="Cambia pagina">Test</button>
   <span class="gz-notice" id="notice" aria-live="polite"></span>
   <button class="gz-theme" id="theme" aria-label="Cambia tema"><span class="gz-dot"></span></button>
 </header>
@@ -186,6 +191,7 @@ svg .grid{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;stro
       <div class="sec">
       <div class="gz-btnrow" data-set="mode"><span class="lbl">Fine</span><button class="gz-cellbtn" data-v="time">Tempo</button><button class="gz-cellbtn" data-v="words">Parole</button><button class="gz-cellbtn" data-v="passage" data-show="custom">Brano</button></div>
       <div class="gz-btnrow" data-set="time" data-show="time"><span class="lbl">Secondi</span><button class="gz-cellbtn" data-v="15">15</button><button class="gz-cellbtn" data-v="30">30</button><button class="gz-cellbtn" data-v="60">60</button><button class="gz-cellbtn" data-v="120">120</button></div>
+      <div class="gz-btnrow" data-set="lines"><span class="lbl">Righe visibili</span><button class="gz-cellbtn" data-v="1">1</button><button class="gz-cellbtn" data-v="2">2</button><button class="gz-cellbtn" data-v="3">3</button><button class="gz-cellbtn" data-v="4">4</button><button class="gz-cellbtn" data-v="5">5</button></div>
       <div class="gz-btnrow" data-set="words" data-show="wcount"><span class="lbl">Parole</span><button class="gz-cellbtn" data-v="10">10</button><button class="gz-cellbtn" data-v="25">25</button><button class="gz-cellbtn" data-v="50">50</button><button class="gz-cellbtn" data-v="100">100</button></div>
       </div>
       <div class="sec">
@@ -211,6 +217,7 @@ svg .grid{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;stro
 </main>
 
 <footer class="gz-bar gz-status">
+  <span class="pgsel" role="tablist"><button class="pgb" id="pbTest" role="tab"><i class="gz-dot"></i>TEST</button><button class="pgb" id="pbStats" role="tab"><i class="gz-dot gz-dot--off"></i>STATISTICHE E IMPOSTAZIONI</button></span>
   <span id="tInfo"></span>
   <span id="sInfo" class="gz-italic"></span>
   <span class="gz-bar__fill"></span>
@@ -236,7 +243,7 @@ en:`the be to of and a in that have it for not on with he as you do at this but 
 const WL={it:WORDS.it.split(/\s+/),en:WORDS.en.split(/\s+/)};
 
 /* ---------- Impostazioni ---------- */
-const DEF={src:'words',lang:'it',punct:false,nums:false,order:'seq',simplify:true,mode:'time',time:30,words:25,sndKey:false,sndErr:false,ghost:false,textId:null};
+const DEF={src:'words',lang:'it',punct:false,nums:false,order:'seq',simplify:true,mode:'time',time:30,words:25,sndKey:false,sndErr:false,ghost:false,lines:3,textId:null};
 let S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem('typ1-set')||'{}'))}catch(e){}
 const saveS=()=>{try{localStorage.setItem('typ1-set',JSON.stringify(S))}catch(e){}};
@@ -379,7 +386,7 @@ function placeCaret(){
   const ch=caret.offsetHeight||28;
   caret.style.left=(x-1)+'px';caret.style.top=(top+(lineH-ch)/2)+'px';
   const line=Math.round(top/lineH);
-  wordsEl.style.transform=`translateY(${-Math.max(0,line-1)*lineH}px)`;
+  wordsEl.style.transform=`translateY(${-Math.max(0,line-(S.lines>=3?1:0))*lineH}px)`;
 }
 let idleT;
 function poke(){caret.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>caret.classList.add('idle'),700)}
@@ -690,6 +697,7 @@ function posNote(){
 
 /* ---------- Impostazioni: interfaccia ---------- */
 function refreshUI(){
+  document.documentElement.style.setProperty('--lines',S.lines||3);
   $$('.gz-btnrow[data-set]').forEach(r=>{const k=r.dataset.set;r.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v)===String(S[k])))});
   $$('input[data-set]').forEach(i=>i.checked=!!S[i.dataset.set]);
   const m=effectiveMode();
@@ -736,9 +744,9 @@ $('#theme').addEventListener('click',()=>{const dark=root.getAttribute('data-the
   if(dark)root.setAttribute('data-theme','dark');else root.removeAttribute('data-theme');
   $('#themeColor').setAttribute('content',dark?'#000000':'#ffffff');try{localStorage.setItem('typ1-tema',dark?'dark':'light')}catch(e){}
   setTimeout(focusIn,0)});
-function showPage(stats){$('#pgTest').hidden=stats;$('#fKeys').hidden=stats;$('#tInfo').hidden=stats;$('#pgStats').hidden=!stats;$('#mode').textContent=stats?'Statistiche e impostazioni':'Test';
+function showPage(stats){$('#pgTest').hidden=stats;$('#fKeys').hidden=stats;$('#tInfo').hidden=stats;$('#pgStats').hidden=!stats;$('#pbTest .gz-dot').classList.toggle('gz-dot--off',stats);$('#pbStats .gz-dot').classList.toggle('gz-dot--off',!stats);$('#pbTest').setAttribute('aria-selected',!stats);$('#pbStats').setAttribute('aria-selected',stats);
   if(!stats)setTimeout(()=>{if(T&&T.words.length)placeCaret();focusIn()},0)}
-$('#mode').onclick=()=>showPage(!$('#pgStats').hidden?false:true);
+$('#pbTest').onclick=()=>showPage(false);$('#pbStats').onclick=()=>showPage(true);
 function showPane(id){showPage(id!=='paneTest')}
 
 

@@ -144,26 +144,7 @@ svg .grid{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;stro
 .hard span{line-height:var(--row);white-space:nowrap}
 .hard b{font-weight:400;font-family:var(--font-mono);display:inline-block;min-width:1.4em;text-align:center;background:var(--surface-inverse);color:var(--ink-inverse);margin-right:var(--space-1)}
 .empty{padding:0 var(--pad);font-style:italic;line-height:var(--row);border-bottom:var(--border-hairline) solid var(--line)}
-
-/* v10 (13/12): prova senza filetti. Restano celle a linea continua solo per elenchi e gruppi di dati. */
-.gz-pane,.gz-pane + .gz-pane{border:0!important}
-.gz-pane__head{border-bottom:0!important}
-.sec + .sec{border-top:0!important}
-.sec::after{display:none!important}
-.gz-pane__body :where(*:not(input)){border-bottom-color:transparent!important;border-top-color:transparent!important}
-.gz-btnrow > * + *,.big > div + div,.res .cols > div + div,.txr .x{border-left-color:transparent!important}
-svg .grid{display:none}
-.gz-pane__body .cell{border:var(--border-hairline) solid var(--line)!important}
-.cell > *:not(:last-child),.cell .tbl tr:not(:last-child) > *{border-bottom:var(--border-hairline) solid var(--line)!important}
-.cell .tbl tr > *{border-bottom:var(--border-hairline) solid var(--line)!important}
-.cell .tbl tbody tr:last-child > *{border-bottom:0!important}
-.cell + *{margin-top:0}
-#hSum,#hList,.res .cols,#txList{margin:0 var(--pad)}
-#txList.cell:empty{display:none}
 header.ntc .mq{visibility:hidden}
-.res .cols.cell > div{display:contents}
-.cell > :last-child{border-bottom:0!important}
-.cell .tbl{border:0}
 </style>
 </head>
 <body class="gz">
@@ -196,10 +177,10 @@ header.ntc .mq{visibility:hidden}
   <section class="gz-pane" id="paneHist" aria-label="Storico">
     <div class="gz-pane__head"><span>Storico</span><span class="gz-italic" id="hCount"></span></div>
     <div class="gz-pane__body">
-      <div class="sec cell" id="hSum"></div>
+      <div class="sec" id="hSum"></div>
       <div class="sec" id="hChartS"><div id="hChart"></div></div>
       <div class="sec" id="hHardS"><div id="hHard"></div></div>
-      <div class="sec" id="hListS"><div id="hList" class="cell"></div></div>
+      <div class="sec" id="hListS"><div id="hList"></div></div>
     </div>
   </section>
 
@@ -232,7 +213,7 @@ header.ntc .mq{visibility:hidden}
       </div>
       <div class="sec">
       <label class="gz-drop" id="drop"><input type="file" id="fText" accept=".txt,.md,text/plain" multiple class="gz-sr"><span>Carica o trascina un .txt</span><span class="gz-italic">per studiare</span></label>
-      <div class="txl cell" id="txList"></div>
+      <div class="txl" id="txList"></div>
       <p class="note">Ogni riga vuota separa un brano. In ordine, il test riparte da dove eri arrivato.</p>
       </div>
       <div class="sec">
@@ -575,7 +556,7 @@ function showResult(r,o={}){
   <div class="sec"><div class="big"><div><b>${fmt(r.wpm)}</b><span>parole al minuto${o.best?' · nuovo record':''}</span></div><div><b>${fmt(r.acc)}%</b><span>precisione</span></div></div>
   <div class="chart">${lineChart(r.series)}</div>
   <div class="legend"><span>— wpm</span><span>- - grezzo</span><span>● errori</span><span class="gz-bar__fill"></span><span>${fmt(r.dur,1)} s</span></div></div>
-  <div class="sec"><div class="cols cell"><div>
+  <div class="sec"><div class="cols"><div>
     <div class="kv"><span>Grezzo</span><span>${fmt(r.raw)} wpm</span></div>
     <div class="kv"><span>Costanza</span><span>${fmt(r.cons)}%</span></div>
     <div class="kv"><span>Record qui</span><span>${o.unsaved?'—':fmt(Math.max(o.prevBest||0,...TESTS.filter(t=>cfgKey(t)===cfgKey(r)).map(t=>t.wpm)))+' wpm'}</span></div>

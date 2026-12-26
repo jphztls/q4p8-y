@@ -32,9 +32,9 @@ body.gz{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidde
 .mq kbd{font:inherit}.mq i{font-style:italic}
 @keyframes mq{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
 @media (prefers-reduced-motion:reduce){.mq.run .trk{animation:none}}
-header.gz-bar{position:relative}
-header .gz-notice{position:absolute;left:50%;transform:translateX(-50%);flex:none;background:var(--surface);padding:0 var(--space-3);max-width:70%}
-header .gz-notice:not(.is-on){pointer-events:none}
+footer.gz-bar{position:relative}
+footer .gz-notice{position:absolute;left:50%;transform:translateX(-50%);flex:none;background:var(--surface);padding:0 var(--space-3);max-width:70%}
+footer .gz-notice:not(.is-on){pointer-events:none}
 .pgb{display:inline-flex;align-items:center;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}
 .pgb .gz-dot{margin-right:var(--space-2)}
 .pgb:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
@@ -144,17 +144,14 @@ svg .grid{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;stro
 .hard span{line-height:var(--row);white-space:nowrap}
 .hard b{font-weight:400;font-family:var(--font-mono);display:inline-block;min-width:1.4em;text-align:center;background:var(--surface-inverse);color:var(--ink-inverse);margin-right:var(--space-1)}
 .empty{padding:0 var(--pad);font-style:italic;line-height:var(--row);border-bottom:var(--border-hairline) solid var(--line)}
-header.ntc .mq{visibility:hidden}
+footer.ntc .mq{visibility:hidden}
+@font-face{font-family:"Nimbus Sans";src:url("fonts/gz/NimbusSans-Bold.woff2?m=98") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+#apptitle{font-weight:700!important}
+.gz-panes{padding-top:var(--space-3)!important}
 </style>
 </head>
 <body class="gz">
 
-<header class="gz-bar">
-  <h1 class="gz-title">TYP-1</h1>
-  <span class="mq" id="mqTop"></span>
-  <span class="gz-notice" id="notice" aria-live="polite"></span>
-  <button class="gz-theme" id="theme" aria-label="Cambia tema"><span class="gz-dot"></span></button>
-</header>
 
 <main class="gz-panes" id="pgTest">
   <section class="gz-pane" id="paneTest" aria-label="Test">
@@ -229,9 +226,12 @@ header.ntc .mq{visibility:hidden}
 </main>
 
 <footer class="gz-bar gz-status">
+  <span id="apptitle">TYP-1</span>
   <button class="pgb" id="pgBtn" aria-label="Cambia pagina">TEST</button>
   <span class="mq" id="mqBot"></span>
-  <span>Jacopo Leccia 261213</span>
+  <span class="gz-notice" id="notice" aria-live="polite"></span>
+  <span>Jacopo Leccia 261226</span>
+  <button class="gz-theme" id="theme" aria-label="Cambia tema"><span class="gz-dot"></span></button>
 </footer>
 
 <script>
@@ -575,8 +575,9 @@ function showResult(r,o={}){
 function repeat(){if(!T)return newTest();newTest(true)}
 
 /* ---------- Storico ---------- */
+let statsHTML='';
 function bottomLine(){const stats=!$('#pgStats').hidden;
-  marquee($('#mqBot'),stats?'<kbd>Esc</kbd> <i>torna al test</i> · <i>clic su un test dello storico per vederlo in Ultimo test</i>':`${T&&T.infoText||''} · <kbd>Tab</kbd> <i>nuovo test</i> · <kbd>Esc</kbd> <i>ripeti lo stesso</i>`)}
+  marquee($('#mqBot'),(stats?'<kbd>Esc</kbd> <i>torna al test</i>':`${T&&T.infoText||''} · <kbd>Tab</kbd> <i>nuovo test</i> · <kbd>Esc</kbd> <i>ripeti lo stesso</i>`)+(statsHTML?' · '+statsHTML:''))}
 function statusLine(){
   const d0=new Date();d0.setHours(0,0,0,0);const td=TESTS.filter(t=>t.date>=d0.getTime());
   const parts=[];
@@ -584,7 +585,7 @@ function statusLine(){
   if(TESTS.length){const n=TESTS.length,a=k=>TESTS.reduce((x,t)=>x+t[k],0)/n,tot=TESTS.reduce((x,t)=>x+t.dur,0);
     const s10=TESTS.slice().sort((x,y)=>x.date-y.date).slice(-10),a10=s10.reduce((x,t)=>x+t.wpm,0)/s10.length;
     parts.push(`<i>Sempre</i> ${n} test · media ${fmt(a('wpm'))} wpm · ultimi 10 ${fmt(a10)} wpm · precisione ${fmt(a('acc'))}% · record ${fmt(Math.max(...TESTS.map(t=>t.wpm)))} wpm · pratica ${Math.round(tot/60)} min`)}
-  marquee($('#mqTop'),parts.length?parts.join(' · '):'<i>Nessun test ancora: inizia a scrivere</i>');
+  statsHTML=parts.length?parts.join(' · '):'<i>Nessun test ancora: inizia a scrivere</i>';bottomLine();
 }
 function renderHist(){
   const n=TESTS.length;$('#hCount').textContent=n?`${n} test`:'';statusLine();
